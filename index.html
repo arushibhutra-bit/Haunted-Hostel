@@ -3,333 +3,250 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Election Day: 5 Minutes to Open</title>
+<title>The Haunted Hostel</title>
 <style>
 *{box-sizing:border-box}
-body{
-  margin:0;font-family:Arial,sans-serif;background:#f3f4f8;
-  color:#172033
-}
-header{
-  background:#172554;color:white;padding:24px 18px;text-align:center
-}
-header h1{margin:0;font-size:28px}
-header p{margin:8px 0 0;color:#cbd5e1}
-.container{max-width:850px;margin:25px auto;padding:0 15px}
-.card{
-  background:white;border-radius:16px;padding:20px;
-  margin-bottom:16px;box-shadow:0 4px 15px #0000000b
-}
-.stats{display:flex;gap:12px;flex-wrap:wrap}
-.stat{
-  flex:1;min-width:120px;background:#eef2ff;
-  padding:15px;border-radius:12px;text-align:center
-}
-.stat h3{margin:0 0 8px;font-size:13px;color:#64748b}
-.stat p{margin:0;font-size:24px;font-weight:bold}
-.task{
-  display:flex;align-items:center;gap:12px;
-  padding:15px;border:1px solid #e5e7eb;
-  border-radius:12px;margin:10px 0
-}
-.task.done{background:#ecfdf5;border-color:#86efac}
-.task button{margin-left:auto}
-button{
-  background:#2563eb;color:white;border:0;
-  padding:11px 16px;border-radius:9px;
-  cursor:pointer;font-weight:bold
-}
-button:hover{filter:brightness(.93)}
-button:disabled{background:#94a3b8;cursor:not-allowed}
-.secondary{background:#475569}
-.task button{padding:9px 12px}
-#eventBox{
-  display:none;background:#fff7ed;border:2px solid #fdba74;
-  border-radius:14px;padding:18px;margin:16px 0
-}
-#eventBox h3{margin-top:0;color:#9a3412}
-#eventBox button{margin:5px 5px 5px 0}
-#progress{
-  height:12px;background:#e5e7eb;border-radius:10px;overflow:hidden
-}
-#bar{height:100%;background:#22c55e;width:0%;transition:.3s}
-#message{text-align:center;font-weight:bold;padding:12px}
-footer{text-align:center;padding:20px;color:#64748b;font-size:13px}
+body{margin:0;background:#111827;color:white;font-family:Arial,sans-serif;overflow:hidden}
+#game{position:fixed;inset:0}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;z-index:2}
+.stat{background:#17212bde;padding:10px 14px;border:1px solid #ffffff22;border-radius:12px}
+.stat span{color:#a7f3d0}
+#help{position:fixed;bottom:12px;left:12px;background:#17212bde;padding:12px;border-radius:12px;z-index:2}
+#event{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,90vw);background:#17212bf5;border:1px solid #ffffff30;border-radius:18px;padding:22px;z-index:5;display:none}
+#event h2{margin-top:0;color:#fbbf24}
+#event button{width:100%;text-align:left;padding:12px;margin:6px 0;background:#263747;color:white;border:1px solid #ffffff33;border-radius:10px;cursor:pointer}
+#event button:hover{background:#38566c}
+#toast{position:fixed;top:100px;left:50%;transform:translateX(-50%);background:#17212bf2;padding:12px 18px;border-radius:12px;display:none;z-index:3}
+#prompt{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#17212be8;padding:12px 18px;border-radius:12px;display:none;z-index:3}
 </style>
 </head>
 <body>
+<div id="game"></div>
 
-<header>
-  <h1>🗳️ ELECTION DAY</h1>
-  <p>5 Minutes to Open — Can you get your polling station ready?</p>
-</header>
-
-<div class="container">
-
-  <div class="card">
-    <h2>Polling Station Preparation</h2>
-    <p>You are the election officials. Voting begins in five minutes.
-    Complete all the essential tasks before the clock runs out!</p>
-
-    <div class="stats">
-      <div class="stat">
-        <h3>TIME LEFT</h3>
-        <p id="timer">05:00</p>
-      </div>
-      <div class="stat">
-        <h3>TASKS</h3>
-        <p id="taskCount">0 / 6</p>
-      </div>
-      <div class="stat">
-        <h3>POINTS</h3>
-        <p id="score">100</p>
-      </div>
-    </div>
-
-    <br>
-    <div id="progress"><div id="bar"></div></div>
-    <br>
-    <button id="startBtn" onclick="startGame()">Start Election Day</button>
-    <button class="secondary" onclick="resetGame()">Restart</button>
-  </div>
-
-  <div class="card">
-    <h2>📋 Your Checklist</h2>
-    <div id="tasks"></div>
-  </div>
-
-  <div id="eventBox">
-    <h3 id="eventTitle"></h3>
-    <p id="eventDescription"></p>
-    <div id="eventChoices"></div>
-  </div>
-
-  <div class="card">
-    <h2>📢 Election Office Updates</h2>
-    <div id="log">Your shift hasn't started yet.</div>
-  </div>
-
-  <div id="message"></div>
-
+<div id="hud">
+  <div class="stat">🌙 <span id="clock">12:00 AM</span></div>
+  <div class="stat">🛡️ Safety <span id="safety">75</span></div>
+  <div class="stat">🧑‍🎓 Trust <span id="trust">70</span></div>
+  <div class="stat">⚖️ Order <span id="order">70</span></div>
+  <div class="stat">💰 Budget ₹<span id="budget">8000</span></div>
 </div>
 
-<footer>Election Day: 5 Minutes to Open | Institutional Game Prototype</footer>
+<div id="help">WASD / Arrow Keys: Move · E: Interact</div>
+<div id="prompt">Press E to investigate</div>
+<div id="toast"></div>
 
-<script>
-const taskList=[
- "Arrange the polling booth and voting area",
- "Check voting equipment and essential materials",
- "Verify election documents and registers",
- "Ensure voter queue arrangements",
- "Brief polling personnel",
- "Complete the polling station opening checklist"
-];
+<div id="event">
+  <h2 id="eventTitle"></h2>
+  <p id="eventDesc"></p>
+  <div id="choices"></div>
+</div>
 
-const events=[
- {
-  title:"🚨 THE MISSING BOX",
-  description:"The box containing essential polling materials has been misplaced. Someone insists they left it near the tea stall.",
-  choices:[
-   {text:"Search and verify",points:0,time:15,msg:"You located the materials after checking the inventory and storage."},
-   {text:"Report and request assistance",points:-5,time:10,msg:"Assistance arrived, but you lost time and points."}
-  ]
- },
- {
-  title:"😵 THE WRONG FORM",
-  description:"A staff member has filled out the wrong form. The paperwork needs correction.",
-  choices:[
-   {text:"Correct it using the procedure",points:0,time:15,msg:"The form was corrected and checked."},
-   {text:"Ask the supervisor to resolve it",points:-5,time:10,msg:"The supervisor helped, but the delay cost you points."}
-  ]
- },
- {
-  title:"📢 THE COMPLAINT",
-  description:"A complaint has arrived claiming that the polling station arrangements are unfair.",
-  choices:[
-   {text:"Investigate the complaint",points:0,time:15,msg:"The complaint was investigated. The arrangements were verified."},
-   {text:"Record it and continue preparations",points:-5,time:5,msg:"The complaint was recorded for follow-up."}
-  ]
- },
- {
-  title:"🗂️ THE UNAUTHORISED SHORTCUT",
-  description:"A staff member suggests skipping a verification step to save time.",
-  choices:[
-   {text:"Follow the proper verification",points:0,time:15,msg:"You followed the procedure. Better safe than sorry."},
-   {text:"Skip the step",points:-15,time:0,msg:"You saved time, but the procedural violation cost you points."}
-  ]
- },
- {
-  title:"📱 THE RUMOUR",
-  description:"A rumour is spreading that the polling station isn't going to open on time.",
-  choices:[
-   {text:"Verify and issue an official update",points:0,time:10,msg:"The facts were verified and an official update was issued."},
-   {text:"Ignore it for now",points:-10,time:0,msg:"The rumour continued spreading. Public confidence took a hit."}
-  ]
- },
- {
-  title:"☕ THE TEA EMERGENCY",
-  description:"Someone has brought tea, but it has been placed directly on top of the election paperwork.",
-  choices:[
-   {text:"Move the tea and protect the documents",points:0,time:5,msg:"The paperwork survived. The tea has been relocated."},
-   {text:"Let the staff handle it",points:-5,time:5,msg:"A few papers got wet. You had to check them again."}
-  ]
- }
-];
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-let completed=0;
-let score=100;
-let seconds=300;
-let running=false;
-let timerInterval=null;
-let usedEvents=[];
-let eventActive=false;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x17212b);
+scene.fog = new THREE.Fog(0x17212b, 10, 35);
 
-function renderTasks(){
- const container=document.getElementById("tasks");
- container.innerHTML="";
- taskList.forEach((task,i)=>{
-  const div=document.createElement("div");
-  div.className="task"+(completedTasks[i]?" done":"");
-  div.innerHTML=`
-   <span>${completedTasks[i]?"✅":"⬜"}</span>
-   <span>${task}</span>
-   <button ${!running||completedTasks[i]||eventActive?"disabled":""}
-   onclick="completeTask(${i})">
-   ${completedTasks[i]?"Done":"Complete"}
-   </button>`;
-  container.appendChild(div);
- });
- document.getElementById("taskCount").textContent=
-  completed+" / "+taskList.length;
- document.getElementById("score").textContent=score;
- document.getElementById("bar").style.width=
-  (completed/taskList.length*100)+"%";
+const camera = new THREE.PerspectiveCamera(70, window.innerWidth/window.innerHeight, 0.1, 100);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+document.getElementById('game').appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xcbdcff,0x334422,2));
+
+const light=new THREE.PointLight(0xffd49a,35,18);
+light.position.set(0,4,0);
+scene.add(light);
+
+const floorMat=new THREE.MeshStandardMaterial({color:0x707c70});
+const wallMat=new THREE.MeshStandardMaterial({color:0x66717a});
+const doorMat=new THREE.MeshStandardMaterial({color:0x553d32});
+const darkMat=new THREE.MeshStandardMaterial({color:0x303943});
+
+function box(x,y,z,w,h,d,mat){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  m.position.set(x,y,z);
+  m.castShadow=true;
+  m.receiveShadow=true;
+  scene.add(m);
+  return m;
 }
 
-let completedTasks=Array(6).fill(false);
+// Corridor floor
+box(0,-0.15,0,8,0.3,28,floorMat);
 
-function startGame(){
- if(running)return;
- running=true;
- document.getElementById("startBtn").disabled=true;
- document.getElementById("log").textContent=
-  "Election Day has begun! Get your polling station ready!";
- timerInterval=setInterval(tick,1000);
- renderTasks();
+// Corridor walls
+box(-4,2,0,0.3,4,28,wallMat);
+box(4,2,0,0.3,4,28,wallMat);
+box(0,4,-1,8,0.3,26,wallMat);
+
+// Corridor ceiling
+box(0,4.2,0,8,0.15,28,darkMat);
+
+// Doors along corridor
+for(let z=-10;z<=10;z+=5){
+  box(-3.82,1.4,z,0.12,2.8,1.8,doorMat);
+  box(3.82,1.4,z,0.12,2.8,1.8,doorMat);
+  box(-3.7,1.5,z+0.7,0.08,0.1,0.08,new THREE.MeshStandardMaterial({color:0xffcc66}));
 }
 
-function tick(){
- if(!running)return;
- seconds--;
- updateTimer();
- if(seconds<=0){
-  finishGame(false);
- }
+// Decorative wall lights
+for(let z=-10;z<=10;z+=5){
+  const l=new THREE.PointLight(0xffcc88,12,8);
+  l.position.set(0,3.2,z);
+  scene.add(l);
 }
 
-function updateTimer(){
- const m=Math.floor(seconds/60);
- const s=seconds%60;
- document.getElementById("timer").textContent=
-  String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+// Avatar
+const player=new THREE.Group();
+const body=box(0,0,0,0.65,1.3,0.45,new THREE.MeshStandardMaterial({color:0x48a6a6}));
+body.position.set(0,0.85,0);
+body.parent.remove(body);player.add(body);
+
+const head=new THREE.Mesh(new THREE.SphereGeometry(0.28,8,6),new THREE.MeshStandardMaterial({color:0xe0b18c}));
+head.position.y=1.65;
+player.add(head);
+
+const legs=box(0,0,0,0.5,0.65,0.4,new THREE.MeshStandardMaterial({color:0x25334a}));
+legs.position.y=0.3;
+legs.parent.remove(legs);player.add(legs);
+
+player.position.set(0,0,8);
+scene.add(player);
+
+// Haunted incident object: a suspicious leaking pipe
+const pipe=box(3.2,2.6,-4,0.25,3,0.25,new THREE.MeshStandardMaterial({color:0xaaaaaa}));
+const leak=new THREE.Mesh(new THREE.SphereGeometry(0.6,8,6),new THREE.MeshStandardMaterial({color:0x3498db}));
+leak.position.set(3.15,0.4,-4);
+scene.add(leak);
+
+const marker=new THREE.Mesh(new THREE.SphereGeometry(0.25,8,6),new THREE.MeshStandardMaterial({color:0xffcc33}));
+marker.position.set(2.8,1,-4);
+scene.add(marker);
+
+let safety=75,trust=70,order=70,budget=8000;
+let minutes=0,incidentDone=false,gameOver=false;
+const keys={};
+let toastTimer;
+
+function updateHUD(){
+  document.getElementById('safety').textContent=safety;
+  document.getElementById('trust').textContent=trust;
+  document.getElementById('order').textContent=order;
+  document.getElementById('budget').textContent=budget;
+  const h=12+Math.floor(minutes/60);
+  const m=minutes%60;
+  const hour=h%12||12;
+  document.getElementById('clock').textContent=hour+':'+String(m).padStart(2,'0')+(h>=12?' PM':' AM');
 }
 
-function completeTask(i){
- if(!running||completedTasks[i]||eventActive)return;
- completedTasks[i]=true;
- completed++;
- document.getElementById("log").textContent=
-  "Task completed: "+taskList[i];
-
- renderTasks();
-
- if(completed===taskList.length){
-  finishGame(true);
-  return;
- }
-
- if(completed%2===0){
-  showEvent();
- }
+function showToast(text){
+  const t=document.getElementById('toast');
+  t.textContent=text;
+  t.style.display='block';
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.style.display='none',2500);
 }
 
-function showEvent(){
- if(!running||eventActive)return;
- const remaining=events.filter((e,i)=>!usedEvents.includes(i));
- if(remaining.length===0)return;
-
- const event=remaining[Math.floor(Math.random()*remaining.length)];
- const eventIndex=events.indexOf(event);
- usedEvents.push(eventIndex);
- eventActive=true;
-
- document.getElementById("eventBox").style.display="block";
- document.getElementById("eventTitle").textContent=event.title;
- document.getElementById("eventDescription").textContent=event.description;
-
- const choices=document.getElementById("eventChoices");
- choices.innerHTML="";
- event.choices.forEach(choice=>{
-  const btn=document.createElement("button");
-  btn.textContent=choice.text;
-  btn.onclick=()=>{
-   score=Math.max(0,score+choice.points);
-   seconds=Math.max(0,seconds-choice.time);
-   document.getElementById("log").textContent=choice.msg;
-   document.getElementById("eventBox").style.display="none";
-   eventActive=false;
-   updateTimer();
-   renderTasks();
-   if(seconds<=0)finishGame(false);
-  };
-  choices.appendChild(btn);
- });
- renderTasks();
+function openIncident(){
+  if(incidentDone||gameOver)return;
+  document.getElementById('eventTitle').textContent='🚨 THE PIPE INCIDENT';
+  document.getElementById('eventDesc').textContent=
+  'A pipe is leaking outside Room 217. A student insists the water is coming from a ghost\'s bathtub. Three other students are filming. What do you do?';
+  const c=document.getElementById('choices');
+  c.innerHTML='';
+  const options=[
+    ['Shut off water to the entire floor',()=>{
+      safety+=5;order-=8;trust-=5;budget-=500;
+      leak.visible=false;pipe.material.color.set(0x666666);
+      showToast('Water stopped. 14 students are now furious about their bathrooms.');
+    }],
+    ['Send maintenance to inspect the pipe',()=>{
+      budget-=1200;safety+=12;order+=5;
+      leak.visible=false;pipe.material.color.set(0x666666);
+      showToast('Repair successful. Maintenance wants overtime pay.');
+    }],
+    ['Tell students to mop it. Teamwork!',()=>{
+      trust+=8;order-=12;safety-=15;
+      leak.scale.set(1.5,1.5,1.5);
+      showToast('Someone slipped. The mop has become a weapon.');
+    }],
+    ['Declare it a ghost containment zone',()=>{
+      order+=5;trust-=12;budget-=300;
+      leak.visible=false;
+      box(2.8,1,-4,1,2,1,new THREE.MeshStandardMaterial({color:0xff4444}));
+      showToast('The crowd retreats. A student sells Ghost Zone T-shirts.');
+    }]
+  ];
+  options.forEach(([label,fn])=>{
+    const b=document.createElement('button');
+    b.textContent=label;
+    b.onclick=()=>{
+      fn();
+      incidentDone=true;
+      document.getElementById('event').style.display='none';
+      updateHUD();
+    };
+    c.appendChild(b);
+  });
+  document.getElementById('event').style.display='block';
 }
 
-function finishGame(success){
- running=false;
- eventActive=false;
- clearInterval(timerInterval);
- document.getElementById("startBtn").disabled=false;
+window.addEventListener('keydown',e=>{
+  keys[e.key.toLowerCase()]=true;
+  if(e.key.toLowerCase()==='e' && nearIncident()){
+    openIncident();
+  }
+});
+window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 
- if(success){
-  const bonus=Math.floor(seconds/5);
-  score+=bonus;
-  document.getElementById("message").textContent=
-   "🎉 POLLING STATION READY! You finished with "+score+" points!";
-  document.getElementById("log").textContent=
-   "All essential tasks completed. Your polling station is ready to open!";
- }else{
-  const critical=completedTasks.some(x=>x);
-  document.getElementById("message").textContent=
-   "⏰ TIME'S UP! "+completed+" of 6 tasks completed. Final score: "+score;
-  document.getElementById("log").textContent=
-   "The countdown ended. The polling station was not fully prepared.";
- }
- renderTasks();
+function nearIncident(){
+  return player.position.distanceTo(marker.position)<3;
 }
 
-function resetGame(){
- clearInterval(timerInterval);
- running=false;
- completed=0;
- score=100;
- seconds=300;
- usedEvents=[];
- eventActive=false;
- completedTasks=Array(6).fill(false);
- document.getElementById("eventBox").style.display="none";
- document.getElementById("message").textContent="";
- document.getElementById("log").textContent=
-  "Your shift hasn't started yet.";
- document.getElementById("startBtn").disabled=false;
- updateTimer();
- renderTasks();
+const cameraOffset=new THREE.Vector3(0,3.5,5.5);
+function animate(){
+  requestAnimationFrame(animate);
+  if(!gameOver){
+    const speed=0.09;
+    if(keys.w||keys.arrowup)player.position.z-=speed;
+    if(keys.s||keys.arrowdown)player.position.z+=speed;
+    if(keys.a||keys.arrowleft)player.position.x-=speed;
+    if(keys.d||keys.arrowright)player.position.x+=speed;
+    player.position.x=Math.max(-3.2,Math.min(3.2,player.position.x));
+    player.position.z=Math.max(-12,Math.min(12,player.position.z));
+    marker.rotation.y+=0.03;
+    marker.position.y=1+Math.sin(Date.now()*0.003)*0.2;
+  }
+  const target=player.position.clone().add(cameraOffset);
+  camera.position.lerp(target,0.08);
+  camera.lookAt(player.position.x,player.position.y+1,player.position.z-2);
+  document.getElementById('prompt').style.display=nearIncident()&&!incidentDone?'block':'none';
+  renderer.render(scene,camera);
 }
+animate();
 
-renderTasks();
-updateTimer();
+// Game clock
+setInterval(()=>{
+  if(!gameOver){
+    minutes+=5;
+    updateHUD();
+    if(minutes>=360){
+      gameOver=true;
+      showToast('6 AM! Your night shift is over.');
+    }
+  }
+},5000);
+
+window.addEventListener('resize',()=>{
+  camera.aspect=window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth,window.innerHeight);
+});
+updateHUD();
 </script>
 </body>
 </html>
