@@ -1,252 +1,178 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>The Haunted Hostel</title>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>The Haunted Hostel: Night Shift</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#111827;color:white;font-family:Arial,sans-serif;overflow:hidden}
-#game{position:fixed;inset:0}
-#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;z-index:2}
-.stat{background:#17212bde;padding:10px 14px;border:1px solid #ffffff22;border-radius:12px}
-.stat span{color:#a7f3d0}
-#help{position:fixed;bottom:12px;left:12px;background:#17212bde;padding:12px;border-radius:12px;z-index:2}
-#event{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,90vw);background:#17212bf5;border:1px solid #ffffff30;border-radius:18px;padding:22px;z-index:5;display:none}
-#event h2{margin-top:0;color:#fbbf24}
-#event button{width:100%;text-align:left;padding:12px;margin:6px 0;background:#263747;color:white;border:1px solid #ffffff33;border-radius:10px;cursor:pointer}
-#event button:hover{background:#38566c}
-#toast{position:fixed;top:100px;left:50%;transform:translateX(-50%);background:#17212bf2;padding:12px 18px;border-radius:12px;display:none;z-index:3}
-#prompt{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#17212be8;padding:12px 18px;border-radius:12px;display:none;z-index:3}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#080b10;color:#e9edf2;font-family:system-ui,Arial}
+#hud{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:8px;flex-wrap:wrap;z-index:3;pointer-events:none}
+.pill{background:#101923dd;border:1px solid #364452;border-radius:12px;padding:8px 12px;font-size:13px;box-shadow:0 4px 15px #0006}
+#help{position:fixed;bottom:12px;left:12px;background:#101923dd;border:1px solid #364452;padding:9px 12px;border-radius:12px;font-size:12px;z-index:3}
+#interact{position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:#121923dd;padding:8px 14px;border-radius:10px;display:none;z-index:3}
+#panel{position:fixed;inset:0;background:#03060acc;display:none;align-items:center;justify-content:center;z-index:5;padding:14px}
+#card{width:min(740px,96vw);max-height:90vh;overflow:auto;background:#131b25;border:1px solid #536271;border-radius:16px;padding:22px;box-shadow:0 20px 80px #000}
+h1{font-size:clamp(22px,4vw,34px);margin:0 0 8px}h2{margin:0 0 12px;font-size:20px}
+#choices{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:16px}
+.choice{border:1px solid #465564;background:#1b2632;color:#f1f4f7;border-radius:12px;padding:12px;text-align:left;cursor:pointer;font-size:14px}
+.choice:hover{background:#263748;border-color:#d5a45a}.choice:disabled{opacity:.35;cursor:not-allowed}
+small,.muted{color:#a8b5c2}#log{margin-top:14px;border-top:1px solid #364452;padding-top:10px;font-size:13px;line-height:1.5;max-height:100px;overflow:auto}
+#toast{position:fixed;top:85px;left:50%;transform:translateX(-50%);background:#191f2b;padding:12px 16px;border:1px solid #607182;border-radius:12px;display:none;z-index:4}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(#19232d,#05070a);z-index:10;padding:20px}
+#startbox{max-width:700px;background:#121a24;border:1px solid #495a69;padding:28px;border-radius:18px}
+#start button,#card button.endbtn{background:#b78243;color:#101318;border:0;border-radius:10px;padding:12px 18px;font-weight:800;cursor:pointer}
+@media(max-width:600px){#choices{grid-template-columns:1fr}.pill{font-size:11px;padding:6px 8px}}
 </style>
 </head>
 <body>
-<div id="game"></div>
-
 <div id="hud">
-  <div class="stat">🌙 <span id="clock">12:00 AM</span></div>
-  <div class="stat">🛡️ Safety <span id="safety">75</span></div>
-  <div class="stat">🧑‍🎓 Trust <span id="trust">70</span></div>
-  <div class="stat">⚖️ Order <span id="order">70</span></div>
-  <div class="stat">💰 Budget ₹<span id="budget">8000</span></div>
+ <div class="pill"><b>THE HAUNTED HOSTEL</b> · NIGHT SHIFT</div>
+ <div class="pill" id="clock">12:00 AM</div>
+ <div class="pill" id="stats">Safety 70 · Trust 60 · Order 65 · Budget ₹100</div>
+ <div class="pill" id="staff">Staff: Security · Maintenance</div>
 </div>
-
-<div id="help">WASD / Arrow Keys: Move · E: Interact</div>
-<div id="prompt">Press E to investigate</div>
-<div id="toast"></div>
-
-<div id="event">
-  <h2 id="eventTitle"></h2>
-  <p id="eventDesc"></p>
-  <div id="choices"></div>
-</div>
-
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x17212b);
-scene.fog = new THREE.Fog(0x17212b, 10, 35);
-
-const camera = new THREE.PerspectiveCamera(70, window.innerWidth/window.innerHeight, 0.1, 100);
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(window.innerWidth,window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
-renderer.shadowMap.enabled=true;
-document.getElementById('game').appendChild(renderer.domElement);
-
-scene.add(new THREE.HemisphereLight(0xcbdcff,0x334422,2));
-
-const light=new THREE.PointLight(0xffd49a,35,18);
-light.position.set(0,4,0);
-scene.add(light);
-
-const floorMat=new THREE.MeshStandardMaterial({color:0x707c70});
-const wallMat=new THREE.MeshStandardMaterial({color:0x66717a});
-const doorMat=new THREE.MeshStandardMaterial({color:0x553d32});
-const darkMat=new THREE.MeshStandardMaterial({color:0x303943});
-
-function box(x,y,z,w,h,d,mat){
-  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
-  m.position.set(x,y,z);
-  m.castShadow=true;
-  m.receiveShadow=true;
-  scene.add(m);
-  return m;
+<div id="help">WASD / arrows move · Mouse look · E investigate · Shift run · Esc close</div>
+<div id="interact">Press E to investigate</div><div id="toast"></div>
+<div id="panel"><div id="card"></div></div>
+<div id="start"><div id="startbox">
+<h1>THE HAUNTED HOSTEL: THE NIGHT SHIFT</h1>
+<p><b>12:00 AM — 6:00 AM.</b> You are the acting hostel administrator. Tonight, complaints are multiplying, staff are unreliable, the budget is limited, and something may be haunting Room 217.</p>
+<p>Walk the hostel. Inspect details. Talk to people. Decisions may have delayed consequences. Not every report is true, and not every sensible-sounding choice is safe.</p>
+<p><small>Controls: WASD / arrows, mouse to look, E to interact, Shift to run. Sound begins after you start.</small></p>
+<button id="begin">START NIGHT SHIFT</button>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x070a0e);scene.fog=new THREE.Fog(0x070a0e,12,42);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,100); camera.position.set(0,1.7,7);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x71869b,0x17110c,1.1));
+const mainLight=new THREE.PointLight(0xffd6a1,2.0,26);mainLight.position.set(0,3.1,1);scene.add(mainLight);
+const flicker=new THREE.PointLight(0x91a8c4,.7,9);flicker.position.set(0,2.7,-8);scene.add(flicker);
+const mats={wall:new THREE.MeshStandardMaterial({color:0x5c6268}),floor:new THREE.MeshStandardMaterial({color:0x24292d}),door:new THREE.MeshStandardMaterial({color:0x49392f}),dark:new THREE.MeshStandardMaterial({color:0x10151a}),trim:new THREE.MeshStandardMaterial({color:0xaaa49a}),glow:new THREE.MeshStandardMaterial({color:0xffd39a,emissive:0xff8a25,emissiveIntensity:.7})};
+function box(x,y,z,sx,sy,sz,mat){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+box(0,-.15,0,14,.3,46,mats.floor);box(0,3,-1,14,.25,46,mats.wall);
+box(-7,1.5,-1,.25,3,46,mats.wall);box(7,1.5,-1,.25,3,46,mats.wall);
+box(-3.5,1.5,-1, .12,3,46,mats.wall);box(3.5,1.5,-1,.12,3,46,mats.wall);
+// corridor doors and room sign panels
+const doorObjs=[];
+for(let z=-20;z<=18;z+=5){
+ for(let x of [-5.25,5.25]){
+  let d=box(x,1.15,z,2.1,2.3,.12,mats.door); doorObjs.push(d);
+  box(x+(x<0?1:-1),1.1,z-.08,.12,.8,.1,mats.trim);
+  box(x,2.55,z-.12,.9,.18,.05,mats.dark);
+ }
 }
-
-// Corridor floor
-box(0,-0.15,0,8,0.3,28,floorMat);
-
-// Corridor walls
-box(-4,2,0,0.3,4,28,wallMat);
-box(4,2,0,0.3,4,28,wallMat);
-box(0,4,-1,8,0.3,26,wallMat);
-
-// Corridor ceiling
-box(0,4.2,0,8,0.15,28,darkMat);
-
-// Doors along corridor
-for(let z=-10;z<=10;z+=5){
-  box(-3.82,1.4,z,0.12,2.8,1.8,doorMat);
-  box(3.82,1.4,z,0.12,2.8,1.8,doorMat);
-  box(-3.7,1.5,z+0.7,0.08,0.1,0.08,new THREE.MeshStandardMaterial({color:0xffcc66}));
+for(let z=-21;z<20;z+=3){box(0,2.85,z,1.3,.07,.08,mats.glow)}
+// notice board
+box(0,1.6,4,2.6,1.4,.15,new THREE.MeshStandardMaterial({color:0x6c4935}));
+box(0,1.6,3.88,2.4,1.2,.08,new THREE.MeshStandardMaterial({color:0x19252a}));
+function textSprite(text){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');ctx.fillStyle='#e4cba4';ctx.font='bold 42px Arial';ctx.textAlign='center';ctx.fillText(text,256,75);const t=new THREE.CanvasTexture(c);let s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));s.scale.set(2.2,.55,1);return s}
+let sign=textSprite('NOTICE BOARD');sign.position.set(0,2.35,3.8);scene.add(sign);
+// interactable objects placed along corridor
+const objects=[];
+function marker(x,z,label,type){let o=box(x,.65,z,.65,1.25,.65,new THREE.MeshStandardMaterial({color:0x8a6d4c,emissive:0x2b1809}));o.userData={label,type};objects.push(o);let s=textSprite(label);s.scale.set(1.6,.4,1);s.position.set(x,1.55,z);scene.add(s);return o}
+marker(-1.4,1,'REGISTER','register');marker(1.5,-5,'ROOM 217','ghost');marker(-1.4,-11,'FUSE BOX','power');marker(1.4,-16,'MESS','maggie');marker(-1.3,-20,'SECURITY DESK','guard');
+const player={x:0,z:8,y:1.65};let yaw=0,pitch=0;camera.rotation.order='YXZ';let keys={};let running=false,started=false,gameEnded=false,dialogue=false;
+let minute=0; // minutes elapsed 0-360 game minutes
+let safety=70,trust=60,order=65,budget=100,staffSecurity=true,staffMaintenance=true;
+let flags={inspected217:false,cctv:false,guardChecked:false,maggiHandled:false,powerFixed:false,meeting:false,waterClue:false,securitySent:false};
+const incidents=[
+ {id:'ghost',time:40,title:'12:40 AM — THE GHOST OF ROOM 217',desc:'A student swears a figure crossed Room 217. Three students refuse to sleep. Security says the CCTV has a "spiritual blind spot". A cold draft seems to come from the door.',choices:[
+  {t:'Inspect Room 217 yourself',d:'Look for physical evidence; time and nerve required.',fn:()=>{flags.inspected217=true;safety+=5;trust+=2;log('You find wet footprints stopping abruptly at a wall. A faint scratching sound comes from inside.');}},
+  {t:'Interview the reporting student',fn:()=>{trust+=3;flags.waterClue=true;log('The student changes their story: they heard three knocks, not footsteps. They insist they never touched the door.');}},
+  {t:'Check CCTV (if power permits)',req:()=>flags.powerFixed||minute<90,fn:()=>{flags.cctv=true;log('The footage is grainy. At 12:31, a door opens—but no one appears in the corridor.');}},
+  {t:'Seal the room and post security',cost:15,fn:()=>{order+=7;trust-=7;flags.securitySent=true;log('Room sealed. Residents complain that you have turned rumours into official policy.');}},
+  {t:'Call a student meeting',fn:()=>{flags.meeting=true;trust+=5;order-=8;log('The meeting helps calm some students. Someone anonymously slides a key across the floor.');}},
+  {t:'Declare it a plumbing issue and move on',fn:()=>{order+=2;trust-=5;log('You save time. The scratching sound follows you down the corridor.');}},
+  {t:'Ask maintenance to check the wall',cost:10,req:()=>staffMaintenance,fn:()=>{staffMaintenance=false;flags.waterClue=true;log('Maintenance finds a loose access panel and a damp patch. They refuse to go back alone.');}}
+ ]},
+ {id:'power',time:95,title:'1:35 AM — THE BLACKOUT',desc:'The lights go out across the east wing. A kettle is still running somewhere. You hear a crash and then an alarm chirp. The fuse box is at the end of the corridor.',choices:[
+  {t:'Go to the fuse box and inspect it',fn:()=>{flags.powerFixed=true;safety+=4;log('You isolate a tripped circuit. One fuse is warm; the other panel is scratched from the inside.');}},
+  {t:'Restore power immediately',cost:20,fn:()=>{flags.powerFixed=true;order+=4;safety-=5;log('Power returns, but the overloaded circuit sparks. You restored it before identifying the fault.');}},
+  {t:'Keep the east wing dark; evacuate it',fn:()=>{order+=5;trust-=4;log('A few angry students relocate. The corridor is safer, but the rumour grows.');}},
+  {t:'Send security to check the kettle noise',req:()=>staffSecurity,fn:()=>{staffSecurity=false;flags.securitySent=true;log('Security reports a toppled kettle and a wet floor. The guard says someone ran past him.');}},
+  {t:'Use the emergency torches and investigate',cost:10,fn:()=>{safety+=3;flags.powerFixed=true;log('Torchlight reveals a trail of muddy footprints toward the mess.');}},
+  {t:'Ignore it and let the electrician handle it later',fn:()=>{safety-=10;order-=4;log('The alarm keeps chirping. A student posts the blackout video online.');}}
+ ]},
+ {id:'maggi',time:150,title:'2:30 AM — MAGGI, SMOKE & A VERY BAD IDEA',desc:'Smoke drifts from the mess. Students claim it is "steam". A kettle, extension cord and several packets of noodles are visible. The fire alarm is not sounding.',choices:[
+  {t:'Disconnect the kettle and check the source',fn:()=>{flags.maggiHandled=true;safety+=7;log('It is a scorched extension cord. The noodles are innocent. Mostly.');}},
+  {t:'Evacuate the corridor and call maintenance',cost:15,req:()=>staffMaintenance,fn:()=>{staffMaintenance=false;flags.maggiHandled=true;safety+=6;order+=3;log('Maintenance isolates the cord. One student asks whether evacuation includes their Maggi bowl.');}},
+  {t:'Confiscate equipment and issue a warning',fn:()=>{flags.maggiHandled=true;order+=7;trust-=8;log('Rules enforced. A student begins drafting a 14-page appeal.');}},
+  {t:'Let them finish, but ban the extension cord',fn:()=>{flags.maggiHandled=true;trust+=5;order-=3;safety-=2;log('They cooperate. One student is suspiciously good at negotiating safety regulations.');}},
+  {t:'Trigger a full fire evacuation',fn:()=>{safety+=4;order-=10;trust-=3;log('Everyone is outside. Three students brought pillows. One brought a saucepan.');}},
+  {t:'Blame the ghost and flee the mess',fn:()=>{trust-=8;safety-=8;log('You retreat. The hostel WhatsApp group names you "Warden Casper".');}}
+ ]},
+ {id:'guard',time:210,title:'3:30 AM — THE MISSING GUARD',desc:'The security guard is missing. His desk is unattended; his keys are still there. A radio message repeats: "Do not open the—" and cuts off. The students are now watching you.',choices:[
+  {t:'Search the nearby rooms and check the keys',fn:()=>{flags.guardChecked=true;safety+=5;log('You find a torn duty slip marked "217 / basement". The guard may have been following a routine.');}},
+  {t:'Use CCTV and preserve the recording',req:()=>flags.cctv,fn:()=>{flags.guardChecked=true;log('The recording shows the guard entering a room, then the camera feed freezes.');}},
+  {t:'Organise a buddy search team',fn:()=>{flags.guardChecked=true;trust+=6;order+=3;log('Students and staff search in pairs. Someone finds a trail of keys near the stairwell.');}},
+  {t:'Lock down the hostel',fn:()=>{order+=8;trust-=10;log('Doors are secured. Residents protest; a window is now being used as an exit.');}},
+  {t:'Call external emergency services',cost:25,fn:()=>{safety+=8;log('Help is contacted. The administration will need to explain the night in detail.');}},
+  {t:'Assume he abandoned duty and file a report',fn:()=>{order+=2;trust-=5;log('A report is filed. The radio begins transmitting faint breathing.');}},
+  {t:'Follow the basement clue if you found one',req:()=>flags.guardChecked||flags.waterClue,fn:()=>{flags.guardChecked=true;safety+=7;log('At the basement door you find the guard outside, shaken, claiming he heard someone calling his name from a sealed room.');}}
+ ]},
+ {id:'final',time:290,title:'4:50 AM — THE FINAL INSPECTION',desc:'A surprise inspection is announced for 5:40 AM. You have a short window to prepare. The hostel is not stable. The audit wants an incident report, safety checks, the guard accounted for and power restored. You must decide what to verify and what to prioritise.',choices:[
+  {t:'Audit safety first: power, smoke and water',fn:()=>{if(flags.powerFixed&&flags.maggiHandled){safety+=12;order+=5;log('Your evidence supports the safety report. The auditor still wants to know about Room 217.')}else{safety-=5;log('You discover gaps in the safety record too late.');}}},
+  {t:'Verify the guard and preserve evidence',req:()=>flags.guardChecked,fn:()=>{trust+=6;safety+=5;log('The guard is accounted for—or at least his trail is documented. The report has a credible timeline.');}},
+  {t:'Make staff sign their own statements',fn:()=>{order+=6;trust-=2;log('Accountability improves. Maintenance refuses to sign one paragraph.');}},
+  {t:'Tell the students the truth and ask for cooperation',fn:()=>{trust+=10;order-=4;log('Students help clear the corridor and provide three useful witness statements.');}},
+  {t:'Submit a polished report and omit unresolved details',fn:()=>{order+=4;trust-=8;safety-=4;log('The report looks neat. The inspector asks why CCTV timestamps contradict it.');}},
+  {t:'Spend remaining budget on emergency repairs',cost:30,fn:()=>{safety+=10;budget-=30;log('Repairs are prioritised. The hostel is safer, but the budget is nearly gone.');}},
+  {t:'Prioritise evacuation of the affected wing',fn:()=>{safety+=8;order-=5;log('The wing is cleared. The inspector notes that precaution is not the same as diagnosis.');}},
+  {t:'Investigate Room 217 one last time',req:()=>flags.inspected217||flags.waterClue,fn:()=>{flags.inspected217=true;log('The panel is open. Behind it: a pipe, an old speaker, and a handwritten duty roster with tonight’s date circled. No explanation for the knocking.');}}
+ ]}
+];
+let currentIncident=0,logLines=[];
+const panel=document.getElementById('panel'),card=document.getElementById('card');
+function log(s){logLines.unshift(s);logLines=logLines.slice(0,5);document.getElementById('log').innerHTML=logLines.map(x=>'• '+x).join('<br>');}
+function stats(){document.getElementById('stats').textContent=`Safety ${Math.max(0,safety)} · Trust ${Math.max(0,trust)} · Order ${Math.max(0,order)} · Budget ₹${budget}`;}
+function showIncident(inc){
+ dialogue=true;panel.style.display='flex';card.innerHTML=`<h2>${inc.title}</h2><p>${inc.desc}</p><p class="muted">Choose carefully. Outcomes are not always immediate.</p><div id="choices"></div><div id="log">${logLines.map(x=>'• '+x).join('<br>')}</div>`;
+ let area=document.getElementById('choices');
+ inc.choices.forEach((c,i)=>{let b=document.createElement('button');b.className='choice';b.innerHTML=`<b>${i+1}. ${c.t}</b>${c.d?'<br><small>'+c.d+'</small>':''}${c.cost?'<br><small>Cost: ₹'+c.cost+'</small>':''}`;b.disabled=(c.req&&!c.req())||(c.cost&&budget<c.cost);b.onclick=()=>{if(c.cost)budget-=c.cost;c.fn();stats();closePanel();advance();};area.appendChild(b)});
 }
-
-// Decorative wall lights
-for(let z=-10;z<=10;z+=5){
-  const l=new THREE.PointLight(0xffcc88,12,8);
-  l.position.set(0,3.2,z);
-  scene.add(l);
+function closePanel(){panel.style.display='none';dialogue=false;}
+function advance(){currentIncident++;if(currentIncident>=incidents.length){ending();}}
+function ending(){
+ gameEnded=true;dialogue=true;panel.style.display='flex';
+ let outcome=safety>=65&&trust>=55&&order>=55?'Competent Administration':safety<35?'The 6 AM Resignation':trust>=75?'The People’s Warden':order>=80&&trust<40?'The Bureaucratic Miracle':safety>=50?'Survived. Barely.':'The Disaster Committee';
+ card.innerHTML=`<h1>6:00 AM — SHIFT OVER</h1><h2>${outcome}</h2><p>The sun rises. The hostel is still standing. That is not the same as saying it is fine.</p><p><b>Final record:</b> Safety ${safety} · Trust ${trust} · Order ${order} · Budget ₹${budget}</p><p>${flags.inspected217?'You investigated Room 217.':'Room 217 remains an unresolved institutional mystery.'} ${flags.guardChecked?'The guard’s disappearance was investigated.':'The guard’s disappearance was not fully investigated.'} ${flags.powerFixed?'Power was restored or isolated.':'Power remains unresolved.'}</p><p>Some decisions worked. Some were lucky. The institution remembers all of them.</p><button class="endbtn" onclick="location.reload()">PLAY AGAIN</button>`;
 }
-
-// Avatar
-const player=new THREE.Group();
-const body=box(0,0,0,0.65,1.3,0.45,new THREE.MeshStandardMaterial({color:0x48a6a6}));
-body.position.set(0,0.85,0);
-body.parent.remove(body);player.add(body);
-
-const head=new THREE.Mesh(new THREE.SphereGeometry(0.28,8,6),new THREE.MeshStandardMaterial({color:0xe0b18c}));
-head.position.y=1.65;
-player.add(head);
-
-const legs=box(0,0,0,0.5,0.65,0.4,new THREE.MeshStandardMaterial({color:0x25334a}));
-legs.position.y=0.3;
-legs.parent.remove(legs);player.add(legs);
-
-player.position.set(0,0,8);
-scene.add(player);
-
-// Haunted incident object: a suspicious leaking pipe
-const pipe=box(3.2,2.6,-4,0.25,3,0.25,new THREE.MeshStandardMaterial({color:0xaaaaaa}));
-const leak=new THREE.Mesh(new THREE.SphereGeometry(0.6,8,6),new THREE.MeshStandardMaterial({color:0x3498db}));
-leak.position.set(3.15,0.4,-4);
-scene.add(leak);
-
-const marker=new THREE.Mesh(new THREE.SphereGeometry(0.25,8,6),new THREE.MeshStandardMaterial({color:0xffcc33}));
-marker.position.set(2.8,1,-4);
-scene.add(marker);
-
-let safety=75,trust=70,order=70,budget=8000;
-let minutes=0,incidentDone=false,gameOver=false;
-const keys={};
-let toastTimer;
-
-function updateHUD(){
-  document.getElementById('safety').textContent=safety;
-  document.getElementById('trust').textContent=trust;
-  document.getElementById('order').textContent=order;
-  document.getElementById('budget').textContent=budget;
-  const h=12+Math.floor(minutes/60);
-  const m=minutes%60;
-  const hour=h%12||12;
-  document.getElementById('clock').textContent=hour+':'+String(m).padStart(2,'0')+(h>=12?' PM':' AM');
+function toast(s){let t=document.getElementById('toast');t.textContent=s;t.style.display='block';setTimeout(()=>t.style.display='none',1800);}
+function nearest(){let best=null,dist=3;objects.forEach(o=>{let d=Math.hypot(o.position.x-player.x,o.position.z-player.z);if(d<dist){dist=d;best=o}});return best}
+document.addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e'&&!dialogue&&started){let o=nearest();if(o){const typ=o.userData.type;if(typ==='register'){showIncident(incidents[Math.min(currentIncident,0)]);toast('Duty register: several entries have been altered.');}else if(typ==='ghost'&&currentIncident<=0){showIncident(incidents[0]);}else if(typ==='power'&&currentIncident<=1){showIncident(incidents[1]);}else if(typ==='maggie'&&currentIncident<=2){showIncident(incidents[2]);}else if(typ==='guard'&&currentIncident<=3){showIncident(incidents[3]);}else toast('You inspect it. Nothing new—yet.');}}if(e.key==='Escape'&&dialogue)closePanel();});
+document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+renderer.domElement.addEventListener('click',()=>{if(started&&!dialogue)renderer.domElement.requestPointerLock?.()});
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement&&!dialogue){yaw-=e.movementX*.0025;pitch-=e.movementY*.0025;pitch=Math.max(-.7,Math.min(.7,pitch));}});
+let audioCtx,ambienceOsc,ambienceGain;
+function startAudio(){try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();ambienceGain=audioCtx.createGain();ambienceGain.gain.value=.035;ambienceGain.connect(audioCtx.destination);ambienceOsc=audioCtx.createOscillator();ambienceOsc.type='sawtooth';ambienceOsc.frequency.value=48;let filter=audioCtx.createBiquadFilter();filter.type='lowpass';filter.frequency.value=120;ambienceOsc.connect(filter);filter.connect(ambienceGain);ambienceOsc.start();}catch(e){}}
+function scareSound(){if(!audioCtx)return;let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='triangle';o.frequency.setValueAtTime(190,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(55,audioCtx.currentTime+.7);g.gain.setValueAtTime(.001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.18,audioCtx.currentTime+.05);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.8);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+.85);}
+let elapsed=0;const gameLength=360; // 6 game-hours, accelerated to approx 7-10 real minutes
+let realScale=.86; // simulated game minutes per real second; long-ish run
+function updateClock(){let total=minute;let h=Math.floor(total/60),m=Math.floor(total%60);let hh=h===0?'12':h>12?h-12:h;document.getElementById('clock').textContent=`${hh}:${String(m).padStart(2,'0')} ${h<12?'AM':'PM'}`;}
+function triggerTimed(){let next=incidents[currentIncident];if(next&&minute>=next.time&&!dialogue){showIncident(next);if(Math.random()<.7)scareSound();}}
+let last=performance.now();
+function loop(now){requestAnimationFrame(loop);let dt=Math.min(.05,(now-last)/1000);last=now;if(started&&!dialogue&&!gameEnded){
+ minute+=dt*realScale; // one real minute advances about 60 game minutes; game roughly 6 min runtime if interaction delays
+ minute=Math.min(minute,360);updateClock();
+ let speed=keys['shift']?5.2:3.0;let f=(keys['w']||keys['arrowup'])?1:(keys['s']||keys['arrowdown'])?-1:0;let side=(keys['d']||keys['arrowright'])?1:(keys['a']||keys['arrowleft'])?-1:0;
+ player.x+=Math.sin(yaw)*f*speed*dt+Math.cos(yaw)*side*speed*dt;player.z+=-Math.cos(yaw)*f*speed*dt+Math.sin(yaw)*side*speed*dt;
+ player.x=Math.max(-6.3,Math.min(6.3,player.x));player.z=Math.max(-22,Math.min(20,player.z));
+ camera.position.set(player.x,1.65,player.z);camera.rotation.set(pitch,yaw,0,'YXZ');
+ let o=nearest();document.getElementById('interact').style.display=o?'block':'none';if(o)document.getElementById('interact').textContent='E · Investigate '+o.userData.label;
+ triggerTimed();
+ if(Math.random()<.0009)scareSound();
+ if(minute>=360&&!gameEnded)ending();
+ }else{camera.rotation.set(pitch,yaw,0,'YXZ');}
+ // flicker pulses
+ flicker.intensity=(Math.random()<.02?0.15:0.65+Math.random()*.15);
+ renderer.render(scene,camera);
 }
-
-function showToast(text){
-  const t=document.getElementById('toast');
-  t.textContent=text;
-  t.style.display='block';
-  clearTimeout(toastTimer);
-  toastTimer=setTimeout(()=>t.style.display='none',2500);
-}
-
-function openIncident(){
-  if(incidentDone||gameOver)return;
-  document.getElementById('eventTitle').textContent='🚨 THE PIPE INCIDENT';
-  document.getElementById('eventDesc').textContent=
-  'A pipe is leaking outside Room 217. A student insists the water is coming from a ghost\'s bathtub. Three other students are filming. What do you do?';
-  const c=document.getElementById('choices');
-  c.innerHTML='';
-  const options=[
-    ['Shut off water to the entire floor',()=>{
-      safety+=5;order-=8;trust-=5;budget-=500;
-      leak.visible=false;pipe.material.color.set(0x666666);
-      showToast('Water stopped. 14 students are now furious about their bathrooms.');
-    }],
-    ['Send maintenance to inspect the pipe',()=>{
-      budget-=1200;safety+=12;order+=5;
-      leak.visible=false;pipe.material.color.set(0x666666);
-      showToast('Repair successful. Maintenance wants overtime pay.');
-    }],
-    ['Tell students to mop it. Teamwork!',()=>{
-      trust+=8;order-=12;safety-=15;
-      leak.scale.set(1.5,1.5,1.5);
-      showToast('Someone slipped. The mop has become a weapon.');
-    }],
-    ['Declare it a ghost containment zone',()=>{
-      order+=5;trust-=12;budget-=300;
-      leak.visible=false;
-      box(2.8,1,-4,1,2,1,new THREE.MeshStandardMaterial({color:0xff4444}));
-      showToast('The crowd retreats. A student sells Ghost Zone T-shirts.');
-    }]
-  ];
-  options.forEach(([label,fn])=>{
-    const b=document.createElement('button');
-    b.textContent=label;
-    b.onclick=()=>{
-      fn();
-      incidentDone=true;
-      document.getElementById('event').style.display='none';
-      updateHUD();
-    };
-    c.appendChild(b);
-  });
-  document.getElementById('event').style.display='block';
-}
-
-window.addEventListener('keydown',e=>{
-  keys[e.key.toLowerCase()]=true;
-  if(e.key.toLowerCase()==='e' && nearIncident()){
-    openIncident();
-  }
-});
-window.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
-
-function nearIncident(){
-  return player.position.distanceTo(marker.position)<3;
-}
-
-const cameraOffset=new THREE.Vector3(0,3.5,5.5);
-function animate(){
-  requestAnimationFrame(animate);
-  if(!gameOver){
-    const speed=0.09;
-    if(keys.w||keys.arrowup)player.position.z-=speed;
-    if(keys.s||keys.arrowdown)player.position.z+=speed;
-    if(keys.a||keys.arrowleft)player.position.x-=speed;
-    if(keys.d||keys.arrowright)player.position.x+=speed;
-    player.position.x=Math.max(-3.2,Math.min(3.2,player.position.x));
-    player.position.z=Math.max(-12,Math.min(12,player.position.z));
-    marker.rotation.y+=0.03;
-    marker.position.y=1+Math.sin(Date.now()*0.003)*0.2;
-  }
-  const target=player.position.clone().add(cameraOffset);
-  camera.position.lerp(target,0.08);
-  camera.lookAt(player.position.x,player.position.y+1,player.position.z-2);
-  document.getElementById('prompt').style.display=nearIncident()&&!incidentDone?'block':'none';
-  renderer.render(scene,camera);
-}
-animate();
-
-// Game clock
-setInterval(()=>{
-  if(!gameOver){
-    minutes+=5;
-    updateHUD();
-    if(minutes>=360){
-      gameOver=true;
-      showToast('6 AM! Your night shift is over.');
-    }
-  }
-},5000);
-
-window.addEventListener('resize',()=>{
-  camera.aspect=window.innerWidth/window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth,window.innerHeight);
-});
-updateHUD();
+document.getElementById('begin').onclick=()=>{document.getElementById('start').style.display='none';started=true;startAudio();toast('Night shift started. Explore and investigate.');};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+stats();updateClock();requestAnimationFrame(loop);
+})();
 </script>
-</body>
-</html>
+</body></html>
