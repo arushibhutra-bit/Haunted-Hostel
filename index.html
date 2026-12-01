@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Election Day: 5 Minutes to Open</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;font-family:Arial,sans-serif;background:#f3f4f8;
+  color:#172033
+}
+header{
+  background:#172554;color:white;padding:24px 18px;text-align:center
+}
+header h1{margin:0;font-size:28px}
+header p{margin:8px 0 0;color:#cbd5e1}
+.container{max-width:850px;margin:25px auto;padding:0 15px}
+.card{
+  background:white;border-radius:16px;padding:20px;
+  margin-bottom:16px;box-shadow:0 4px 15px #0000000b
+}
+.stats{display:flex;gap:12px;flex-wrap:wrap}
+.stat{
+  flex:1;min-width:120px;background:#eef2ff;
+  padding:15px;border-radius:12px;text-align:center
+}
+.stat h3{margin:0 0 8px;font-size:13px;color:#64748b}
+.stat p{margin:0;font-size:24px;font-weight:bold}
+.task{
+  display:flex;align-items:center;gap:12px;
+  padding:15px;border:1px solid #e5e7eb;
+  border-radius:12px;margin:10px 0
+}
+.task.done{background:#ecfdf5;border-color:#86efac}
+.task button{margin-left:auto}
+button{
+  background:#2563eb;color:white;border:0;
+  padding:11px 16px;border-radius:9px;
+  cursor:pointer;font-weight:bold
+}
+button:hover{filter:brightness(.93)}
+button:disabled{background:#94a3b8;cursor:not-allowed}
+.secondary{background:#475569}
+.task button{padding:9px 12px}
+#eventBox{
+  display:none;background:#fff7ed;border:2px solid #fdba74;
+  border-radius:14px;padding:18px;margin:16px 0
+}
+#eventBox h3{margin-top:0;color:#9a3412}
+#eventBox button{margin:5px 5px 5px 0}
+#progress{
+  height:12px;background:#e5e7eb;border-radius:10px;overflow:hidden
+}
+#bar{height:100%;background:#22c55e;width:0%;transition:.3s}
+#message{text-align:center;font-weight:bold;padding:12px}
+footer{text-align:center;padding:20px;color:#64748b;font-size:13px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🗳️ ELECTION DAY</h1>
+  <p>5 Minutes to Open — Can you get your polling station ready?</p>
+</header>
+
+<div class="container">
+
+  <div class="card">
+    <h2>Polling Station Preparation</h2>
+    <p>You are the election officials. Voting begins in five minutes.
+    Complete all the essential tasks before the clock runs out!</p>
+
+    <div class="stats">
+      <div class="stat">
+        <h3>TIME LEFT</h3>
+        <p id="timer">05:00</p>
+      </div>
+      <div class="stat">
+        <h3>TASKS</h3>
+        <p id="taskCount">0 / 6</p>
+      </div>
+      <div class="stat">
+        <h3>POINTS</h3>
+        <p id="score">100</p>
+      </div>
+    </div>
+
+    <br>
+    <div id="progress"><div id="bar"></div></div>
+    <br>
+    <button id="startBtn" onclick="startGame()">Start Election Day</button>
+    <button class="secondary" onclick="resetGame()">Restart</button>
+  </div>
+
+  <div class="card">
+    <h2>📋 Your Checklist</h2>
+    <div id="tasks"></div>
+  </div>
+
+  <div id="eventBox">
+    <h3 id="eventTitle"></h3>
+    <p id="eventDescription"></p>
+    <div id="eventChoices"></div>
+  </div>
+
+  <div class="card">
+    <h2>📢 Election Office Updates</h2>
+    <div id="log">Your shift hasn't started yet.</div>
+  </div>
+
+  <div id="message"></div>
+
+</div>
+
+<footer>Election Day: 5 Minutes to Open | Institutional Game Prototype</footer>
+
+<script>
+const taskList=[
+ "Arrange the polling booth and voting area",
+ "Check voting equipment and essential materials",
+ "Verify election documents and registers",
+ "Ensure voter queue arrangements",
+ "Brief polling personnel",
+ "Complete the polling station opening checklist"
+];
+
+const events=[
+ {
+  title:"🚨 THE MISSING BOX",
+  description:"The box containing essential polling materials has been misplaced. Someone insists they left it near the tea stall.",
+  choices:[
+   {text:"Search and verify",points:0,time:15,msg:"You located the materials after checking the inventory and storage."},
+   {text:"Report and request assistance",points:-5,time:10,msg:"Assistance arrived, but you lost time and points."}
+  ]
+ },
+ {
+  title:"😵 THE WRONG FORM",
+  description:"A staff member has filled out the wrong form. The paperwork needs correction.",
+  choices:[
+   {text:"Correct it using the procedure",points:0,time:15,msg:"The form was corrected and checked."},
+   {text:"Ask the supervisor to resolve it",points:-5,time:10,msg:"The supervisor helped, but the delay cost you points."}
+  ]
+ },
+ {
+  title:"📢 THE COMPLAINT",
+  description:"A complaint has arrived claiming that the polling station arrangements are unfair.",
+  choices:[
+   {text:"Investigate the complaint",points:0,time:15,msg:"The complaint was investigated. The arrangements were verified."},
+   {text:"Record it and continue preparations",points:-5,time:5,msg:"The complaint was recorded for follow-up."}
+  ]
+ },
+ {
+  title:"🗂️ THE UNAUTHORISED SHORTCUT",
+  description:"A staff member suggests skipping a verification step to save time.",
+  choices:[
+   {text:"Follow the proper verification",points:0,time:15,msg:"You followed the procedure. Better safe than sorry."},
+   {text:"Skip the step",points:-15,time:0,msg:"You saved time, but the procedural violation cost you points."}
+  ]
+ },
+ {
+  title:"📱 THE RUMOUR",
+  description:"A rumour is spreading that the polling station isn't going to open on time.",
+  choices:[
+   {text:"Verify and issue an official update",points:0,time:10,msg:"The facts were verified and an official update was issued."},
+   {text:"Ignore it for now",points:-10,time:0,msg:"The rumour continued spreading. Public confidence took a hit."}
+  ]
+ },
+ {
+  title:"☕ THE TEA EMERGENCY",
+  description:"Someone has brought tea, but it has been placed directly on top of the election paperwork.",
+  choices:[
+   {text:"Move the tea and protect the documents",points:0,time:5,msg:"The paperwork survived. The tea has been relocated."},
+   {text:"Let the staff handle it",points:-5,time:5,msg:"A few papers got wet. You had to check them again."}
+  ]
+ }
+];
+
+let completed=0;
+let score=100;
+let seconds=300;
+let running=false;
+let timerInterval=null;
+let usedEvents=[];
+let eventActive=false;
+
+function renderTasks(){
+ const container=document.getElementById("tasks");
+ container.innerHTML="";
+ taskList.forEach((task,i)=>{
+  const div=document.createElement("div");
+  div.className="task"+(completedTasks[i]?" done":"");
+  div.innerHTML=`
+   <span>${completedTasks[i]?"✅":"⬜"}</span>
+   <span>${task}</span>
+   <button ${!running||completedTasks[i]||eventActive?"disabled":""}
+   onclick="completeTask(${i})">
+   ${completedTasks[i]?"Done":"Complete"}
+   </button>`;
+  container.appendChild(div);
+ });
+ document.getElementById("taskCount").textContent=
+  completed+" / "+taskList.length;
+ document.getElementById("score").textContent=score;
+ document.getElementById("bar").style.width=
+  (completed/taskList.length*100)+"%";
+}
+
+let completedTasks=Array(6).fill(false);
+
+function startGame(){
+ if(running)return;
+ running=true;
+ document.getElementById("startBtn").disabled=true;
+ document.getElementById("log").textContent=
+  "Election Day has begun! Get your polling station ready!";
+ timerInterval=setInterval(tick,1000);
+ renderTasks();
+}
+
+function tick(){
+ if(!running)return;
+ seconds--;
+ updateTimer();
+ if(seconds<=0){
+  finishGame(false);
+ }
+}
+
+function updateTimer(){
+ const m=Math.floor(seconds/60);
+ const s=seconds%60;
+ document.getElementById("timer").textContent=
+  String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+}
+
+function completeTask(i){
+ if(!running||completedTasks[i]||eventActive)return;
+ completedTasks[i]=true;
+ completed++;
+ document.getElementById("log").textContent=
+  "Task completed: "+taskList[i];
+
+ renderTasks();
+
+ if(completed===taskList.length){
+  finishGame(true);
+  return;
+ }
+
+ if(completed%2===0){
+  showEvent();
+ }
+}
+
+function showEvent(){
+ if(!running||eventActive)return;
+ const remaining=events.filter((e,i)=>!usedEvents.includes(i));
+ if(remaining.length===0)return;
+
+ const event=remaining[Math.floor(Math.random()*remaining.length)];
+ const eventIndex=events.indexOf(event);
+ usedEvents.push(eventIndex);
+ eventActive=true;
+
+ document.getElementById("eventBox").style.display="block";
+ document.getElementById("eventTitle").textContent=event.title;
+ document.getElementById("eventDescription").textContent=event.description;
+
+ const choices=document.getElementById("eventChoices");
+ choices.innerHTML="";
+ event.choices.forEach(choice=>{
+  const btn=document.createElement("button");
+  btn.textContent=choice.text;
+  btn.onclick=()=>{
+   score=Math.max(0,score+choice.points);
+   seconds=Math.max(0,seconds-choice.time);
+   document.getElementById("log").textContent=choice.msg;
+   document.getElementById("eventBox").style.display="none";
+   eventActive=false;
+   updateTimer();
+   renderTasks();
+   if(seconds<=0)finishGame(false);
+  };
+  choices.appendChild(btn);
+ });
+ renderTasks();
+}
+
+function finishGame(success){
+ running=false;
+ eventActive=false;
+ clearInterval(timerInterval);
+ document.getElementById("startBtn").disabled=false;
+
+ if(success){
+  const bonus=Math.floor(seconds/5);
+  score+=bonus;
+  document.getElementById("message").textContent=
+   "🎉 POLLING STATION READY! You finished with "+score+" points!";
+  document.getElementById("log").textContent=
+   "All essential tasks completed. Your polling station is ready to open!";
+ }else{
+  const critical=completedTasks.some(x=>x);
+  document.getElementById("message").textContent=
+   "⏰ TIME'S UP! "+completed+" of 6 tasks completed. Final score: "+score;
+  document.getElementById("log").textContent=
+   "The countdown ended. The polling station was not fully prepared.";
+ }
+ renderTasks();
+}
+
+function resetGame(){
+ clearInterval(timerInterval);
+ running=false;
+ completed=0;
+ score=100;
+ seconds=300;
+ usedEvents=[];
+ eventActive=false;
+ completedTasks=Array(6).fill(false);
+ document.getElementById("eventBox").style.display="none";
+ document.getElementById("message").textContent="";
+ document.getElementById("log").textContent=
+  "Your shift hasn't started yet.";
+ document.getElementById("startBtn").disabled=false;
+ updateTimer();
+ renderTasks();
+}
+
+renderTasks();
+updateTimer();
+</script>
+</body>
+</html>
